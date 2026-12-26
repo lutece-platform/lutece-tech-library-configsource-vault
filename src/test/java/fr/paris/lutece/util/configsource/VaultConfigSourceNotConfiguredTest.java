@@ -33,7 +33,6 @@
  */
 package fr.paris.lutece.util.configsource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,7 +41,7 @@ import java.lang.reflect.Method;
 import org.junit.jupiter.api.Test;
 
 /**
- * Vault not configured (no address): the credentials are logged as empty and no login to Vault is attempted
+ * Vault not configured (no address): no login to Vault is attempted
  */
 public class VaultConfigSourceNotConfiguredTest
 {
@@ -51,14 +50,6 @@ public class VaultConfigSourceNotConfiguredTest
         Method method = VaultConfigSource.class.getDeclaredMethod( strMethod, type );
         method.setAccessible( true );
         return method.invoke( null, value );
-    }
-
-    @Test
-    public void testMaskedCredentials( ) throws Exception
-    {
-        assertEquals( "empty", call( "mask", String.class, null ) );
-        assertEquals( "empty", call( "mask", String.class, "" ) );
-        assertEquals( "xxxxxxxx", call( "mask", String.class, "s.token" ) );
     }
 
     @Test

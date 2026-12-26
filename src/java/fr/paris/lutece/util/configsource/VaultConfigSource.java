@@ -38,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.eclipse.microprofile.config.spi.ConfigSource;
 
 import com.bettercloud.vault.VaultException;
@@ -51,6 +53,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  */
 public class VaultConfigSource implements ConfigSource
 {
+    private static final Logger LOG_INIT = LogManager.getLogger( "lutece.init" );
 
     /** The configuration. */
     private Configuration _configuration;
@@ -66,17 +69,10 @@ public class VaultConfigSource implements ConfigSource
     {
         _configuration = new Configuration( );
 
-        AppLogService.info("vault- init Config Source");
-        AppLogService.info("vault- Address : {} ",_configuration.getVaultAddress( ) );
-        AppLogService.info( "vault- Token : {}", mask( _configuration.getToken( ) ) );
-        AppLogService.info( "vault- Role Id : {}", mask( _configuration.getRoleId( ) ) );
-        AppLogService.info( "vault- Secret Id : {}", mask( _configuration.getSecretId( ) ) );
-        AppLogService.info( "vault- Properties Path : {}", _configuration.getVaultPropertiesPath( ) );
-
         // no address: Vault is not used, no login is attempted
         if ( !isConfigured( _configuration.getVaultAddress( ) ) )
         {
-            AppLogService.info( "vault- no address configured, the Vault config source is not used" );
+            LOG_INIT.info( "Vault config source: not used, no address configured" );
             return;
         }
 
@@ -92,7 +88,7 @@ public class VaultConfigSource implements ConfigSource
 	          	               
 	            listSubPath.forEach( subPath -> {
 	                try {
-	                    AppLogService.info("vault- Subpath found : {}" , _configuration.getVaultPropertiesPath()+"/"+subPath);
+	                    AppLogService.debug("vault- Subpath found : {}" , _configuration.getVaultPropertiesPath()+"/"+subPath);
 	                    _vaultProperties.putAll(vaultService.getAllSecretsByPath(_configuration.getVaultPropertiesPath()+"/"+subPath));
 	                } catch (VaultException e) {
 	                    // ignored like the other Vault errors: an exception out of a config source stops the start of the application
@@ -113,25 +109,13 @@ public class VaultConfigSource implements ConfigSource
 	
 	        
 	        
-	        AppLogService.info( "vault- number of vault keys found {} ",_vaultProperties.size());
+	        LOG_INIT.info( "Vault config source: used, login by {}, {} keys read", _configuration.getToken( ) == null ? "role" : "token", _vaultProperties.size( ) );
 	        for ( String key : _vaultProperties.keySet( ) )
 	        {
 	    	   AppLogService.debug( " vault- found  keys: {}", key  );
 	        }
 		} catch (VaultException e) {
 			AppLogService.error("Failed to initialize HashiCorp Vault Config Source. It will be ignored. Error details: ", e);		}
-    }
-
-    /**
-     * Gives the value to log for a credential: never the credential itself
-     *
-     * @param strValue
-     *            the credential
-     * @return "xxxxxxxx" when the credential is set, "empty" otherwise
-     */
-    static String mask( String strValue )
-    {
-        return ( strValue == null || strValue.isEmpty( ) ) ? "empty" : "xxxxxxxx";
     }
 
     /**
