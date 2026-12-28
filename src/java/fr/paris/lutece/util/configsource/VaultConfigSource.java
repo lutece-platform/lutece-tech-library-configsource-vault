@@ -44,7 +44,6 @@ import org.eclipse.microprofile.config.spi.ConfigSource;
 
 import com.bettercloud.vault.VaultException;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
 
 
 
@@ -53,6 +52,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  */
 public class VaultConfigSource implements ConfigSource
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final Logger LOG_INIT = LogManager.getLogger( "lutece.init" );
 
     /** The configuration. */
@@ -88,23 +88,18 @@ public class VaultConfigSource implements ConfigSource
 	          	               
 	            listSubPath.forEach( subPath -> {
 	                try {
-	                    AppLogService.debug("vault- Subpath found : {}" , _configuration.getVaultPropertiesPath()+"/"+subPath);
+	                    LOGGER.debug("Vault config source: sub path found: {}" , _configuration.getVaultPropertiesPath()+"/"+subPath);
 	                    _vaultProperties.putAll(vaultService.getAllSecretsByPath(_configuration.getVaultPropertiesPath()+"/"+subPath));
 	                } catch (VaultException e) {
 	                    // ignored like the other Vault errors: an exception out of a config source stops the start of the application
-	                    AppLogService.error("vault- errror getting properties for subpath: {}, it will be ignored", _configuration.getVaultPropertiesPath()+"/"+subPath, e);
+	                    LOGGER.error("Vault config source: the sub path {} cannot be read, its properties are ignored", _configuration.getVaultPropertiesPath()+"/"+subPath, e);
 	                }
 	            });
 	                
 	        }
 	        else
-	        {	
-	            try {
+	        {
 	            _vaultProperties.putAll(vaultService.getAllSecretsByPath(_configuration.getVaultPropertiesPath()));
-	            } catch (VaultException e) {
-	                AppLogService.error("vault- errror getting properties for path: {}", _configuration.getVaultPropertiesPath(), e);
-	                throw e;
-	            }
 	        }
 	
 	        
@@ -112,10 +107,11 @@ public class VaultConfigSource implements ConfigSource
 	        LOG_INIT.info( "Vault config source: used, login by {}, {} keys read", _configuration.getToken( ) == null ? "role" : "token", _vaultProperties.size( ) );
 	        for ( String key : _vaultProperties.keySet( ) )
 	        {
-	    	   AppLogService.debug( " vault- found  keys: {}", key  );
+	    	   LOGGER.debug( "Vault config source: key found: {}", key );
 	        }
 		} catch (VaultException e) {
-			AppLogService.error("Failed to initialize HashiCorp Vault Config Source. It will be ignored. Error details: ", e);		}
+			LOGGER.error("Vault config source: not used, the path {} cannot be read, the site starts without the properties of Vault", _configuration.getVaultPropertiesPath(), e);
+		}
     }
 
     /**
